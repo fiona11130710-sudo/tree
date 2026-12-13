@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D 黃金螺旋全息聖誕樹</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: radial-gradient(ellipse at bottom, #0b1622 0%, #020409 100%);
+    overflow: hidden;
+    height: 100vh;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    user-select: none;
+    color: #fff;
+  }
+  canvas { display: block; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+
+  #ui-layer {
+    position: absolute;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    z-index: 10;
+    width: 90%;
+    max-width: 480px;
+  }
+
+  #greeting-display {
+    font-size: 1.5rem;
+    font-weight: 300;
+    letter-spacing: 5px;
+    text-align: center;
+    color: #fff8e7;
+    text-shadow: 0 0 12px rgba(255, 215, 0, 0.8), 0 0 28px rgba(255, 140, 0, 0.5);
+    transition: all 0.3s ease;
+  }
+
+  .controls {
+    display: flex;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(10px);
+    padding: 8px 14px;
+    border-radius: 30px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  }
+
+  input {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #fff;
+    font-size: 0.9rem;
+    width: 170px;
+    padding: 4px 8px;
+  }
+  input::placeholder { color: rgba(255, 255, 255, 0.45); }
+
+  button {
+    background: linear-gradient(135deg, #d4af37, #aa7c11);
+    border: none;
+    color: #000;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0 12px rgba(212, 175, 55, 0.7);
+  }
+
+  #hint {
+    position: absolute;
+    top: 20px;
+    width: 100%;
+    text-align: center;
+    font-size: 0.82rem;
+    letter-spacing: 2px;
+    color: rgba(255, 255, 255, 0.5);
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="hint">拖曳旋轉視角 · 點擊發射極光能量波與啟動八音盒</div>
+<canvas id="scene"></canvas>
+
+<div id="ui-layer">
+  <div id="greeting-display">MERRY CHRISTMAS</div>
+  <div class="controls">
+    <input type="text" id="nameInput" placeholder="輸入專屬對象名字..." maxlength="20">
+    <button id="musicBtn">♪ 播放音樂</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('scene');
+const ctx = canvas.getContext('2d');
+let W, H;
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ================= 1. Web Audio API 八音盒物理合成器 =================
+let audioCtx = null;
+let isPlaying = false;
+let beatPulse = 0;
+let noteTimer = null;
+
+// 音符頻率表
+const NOTES = {
+  C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
+  C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00
+};
+
+// We Wish You a Merry Christmas 旋律
+const MELODY = [
+  ['D4', 0.4], ['G4', 0.4], ['G4', 0.2], ['A4', 0.2], ['G4', 0.2], ['F4', 0.2],
+  ['E4', 0.4], ['E4', 0.4], ['E4', 0.4], ['A4', 0.4], ['A4', 0.2], ['B4', 0.2],
+  ['A4', 0.2], ['G4', 0.2], ['F4', 0.4], ['D4', 0.4], ['D4', 0.4], ['B4', 0.4],
+  ['B4', 0.2], ['C5', 0.2], ['B4', 0.2], ['A4', 0.2], ['G4', 0.4], ['E4', 0.4],
+  ['D4', 0.2], ['D4', 0.2], ['E4', 0.4], ['A4', 0.4], ['F4', 0.4], ['G4', 0.8]
+];
+
+function playMusicBoxNote(freq, duration) {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+
+  // 主振盪器（正弦波模擬八音盒音簧）
+  const osc1 = audioCtx.createOscillator();
+  // 泛音振盪器（高八度增加金屬清脆感）
+  const osc2 = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  osc1.type = 'sine';
+  osc2.type = 'triangle';
+  osc1.frequency.setValueAtTime(freq, now);
+  osc2.frequency.setValueAtTime(freq * 2, now);
+
+  const osc2Gain = audioCtx.createGain();
+  osc2Gain.gain.setValueAtTime(0.15, now);
+
+  // 包絡線：瞬間敲擊 + 緩慢衰減
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.exponentialRampToValueAtTime(0.25, now + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration * 1.8);
+
+  osc1.connect(gain);
+  osc2.connect(osc2Gain);
+  osc2Gain.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  osc1.start(now);
+  osc2.start(now);
+  osc1.stop(now + duration * 1.9);
+  osc2.stop(now + duration * 1.9);
+
+  // 觸發視覺節拍脈衝
+  beatPulse = 1.0;
+}
+
+function toggleMusic() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+
+  const btn = document.getElementById('musicBtn');
+  if (isPlaying) {
+    isPlaying = false;
+    clearTimeout(noteTimer);
+    btn.textContent = '♪ 播放音樂';
+  } else {
+    isPlaying = true;
+    btn.textContent = '❚❚ 暫停音樂';
+    let idx = 0;
+    function nextNote() {
+      if (!isPlaying) return;
+      const [note, dur] = MELODY[idx];
+      playMusicBoxNote(NOTES[note], dur);
+      idx = (idx + 1) % MELODY.length;
+      noteTimer = setTimeout(nextNote, dur * 1000);
+    }
+    nextNote();
+  }
+}
+
+document.getElementById('musicBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  toggleMusic();
+});
+
+document.getElementById('nameInput').addEventListener('input', (e) => {
+  const val = e.target.value.trim();
+  const display = document.getElementById('greeting-display');
+  display.textContent = val ? `MERRY CHRISTMAS, ${val.toUpperCase()}` : 'MERRY CHRISTMAS';
+});
+
+// ================= 2. 3D 黃金角螺旋粒子與光帶系統 =================
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5)); // ~137.508 度
+const TREE_HEIGHT = 440;
+const BASE_RADIUS = 190;
+const PARTICLE_COUNT = 1100;
+
+const particles = [];
+const palette = [
+  { h: 145, s: 80, l: 55 }, // 翡翠綠
+  { h: 160, s: 85, l: 50 }, // 藍綠松針
+  { h: 45,  s: 100, l: 60 }, // 暖金
+  { h: 350, s: 90, l: 60 }, // 漿果紅
+  { h: 195, s: 95, l: 65 }  // 冰晶藍
+];
+
+for (let i = 0; i < PARTICLE_COUNT; i++) {
+  const t = i / PARTICLE_COUNT; // 0 (樹頂) -> 1 (樹底)
+  const theta = i * GOLDEN_ANGLE;
+  // 加入微小的分形波浪層次，模擬松枝一簇一簇的立體感
+  const branchWave = 1 + 0.14 * Math.sin(t * Math.PI * 16);
+  const r = Math.pow(t, 0.85) * BASE_RADIUS * branchWave;
+  const y = (t - 0.5) * TREE_HEIGHT;
+
+  const isOrnament = i % 11 === 0;
+  const col = isOrnament
+    ? palette[2 + (i % 3)]
+    : palette[i % 2];
+
+  particles.push({
+    baseX: Math.cos(theta) * r,
+    baseY: y,
+    baseZ: Math.sin(theta) * r,
+    t: t,
+    size: isOrnament ? (Math.random() * 2.5 + 2.8) : (Math.random() * 1.6 + 1.1),
+    color: col,
+    isOrnament: isOrnament,
+    phase: Math.random() * Math.PI * 2
+  });
+}
+
+// 雙螺旋流光絲帶
+const RIBBON_POINTS = 180;
+const ribbons = [0, Math.PI].map((offset, idx) => {
+  const pts = [];
+  for (let i = 0; i < RIBBON_POINTS; i++) {
+    const t = i / RIBBON_POINTS;
+    const angle = t * Math.PI * 7 + offset;
+    const r = Math.pow(t, 0.85) * (BASE_RADIUS + 14);
+    const y = (t - 0.5) * TREE_HEIGHT;
+    pts.push({
+      x: Math.cos(angle) * r,
+      y: y,
+      z: Math.sin(angle) * r,
+      t: t,
+      hue: idx === 0 ? 45 : 190
+    });
+  }
+  return pts;
+});
+
+// 背景星塵與雪花
+const snow = Array.from({ length: 140 }, () => ({
+  x: (Math.random() - 0.5) * 1600,
+  y: (Math.random() - 0.5) * 1000,
+  z: Math.random() * 900 - 200,
+  size: Math.random() * 2 + 0.8,
+  speedY: Math.random() * 0.9 + 0.3,
+  drift: Math.random() * 0.02
+}));
+
+// 極光能量波陣列
+const shockwaves = [];
+
+// ================= 3. 3D 攝影機與互動控制 =================
+let rotY = 0;
+let rotX = 0.12;
+let targetRotY = 0;
+let targetRotX = 0.12;
+let isDragging = false;
+let lastMouseX = 0;
+let lastMouseY = 0;
+let dragDistance = 0;
+
+canvas.addEventListener('pointerdown', (e) => {
+  isDragging = true;
+  lastMouseX = e.clientX;
+  lastMouseY = e.clientY;
+  dragDistance = 0;
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (!isDragging) return;
+  const dx = e.clientX - lastMouseX;
+  const dy = e.clientY - lastMouseY;
+  dragDistance += Math.hypot(dx, dy);
+  targetRotY += dx * 0.007;
+  targetRotX = Math.max(-0.45, Math.min(0.65, targetRotX + dy * 0.004));
+  lastMouseX = e.clientX;
+  lastMouseY = e.clientY;
+});
+
+window.addEventListener('pointerup', () => {
+  if (isDragging && dragDistance < 6) {
+    // 視為點擊：發射極光能量波
+    shockwaves.push({ progress: 1.0, hue: Math.random() * 360 });
+    if (!isPlaying && !audioCtx) toggleMusic();
+  }
+  isDragging = false;
+});
+
+function project3D(x, y, z) {
+  // 繞 Y 軸旋轉
+  const cosY = Math.cos(rotY);
+  const sinY = Math.sin(rotY);
+  const x1 = x * cosY - z * sinY;
+  const z1 = z * cosY + x * sinY;
+
+  // 繞 X 軸俯仰
+  const cosX = Math.cos(rotX);
+  const sinX = Math.sin(rotX);
+  const y2 = y * cosX - z1 * sinX;
+  const z2 = z1 * cosX + y * sinX;
+
+  const fov = 560;
+  const depth = fov + z2 + 120;
+  if (depth <= 10) return null;
+  const scale = fov / depth;
+  return {
+    x: W / 2 + x1 * scale,
+    y: H / 2 + y2 * scale - 20,
+    scale: scale,
+    z: z2
+  };
+}
+
+// ================= 4. 主渲染迴圈 =================
+let time = 0;
+
+function render() {
+  time += 0.025;
+  beatPulse *= 0.92;
+
+  // 背景微光拖尾效果
+  ctx.fillStyle = 'rgba(4, 9, 18, 0.38)';
+  ctx.fillRect(0, 0, W, H);
+
+  if (!isDragging) {
+    targetRotY += 0.006;
+  }
+  rotY += (targetRotY - rotY) * 0.08;
+  rotX += (targetRotX - rotX) * 0.08;
+
+  // 更新極光能量波
+  for (let i = shockwaves.length - 1; i >= 0; i--) {
+    shockwaves[i].progress -= 0.016;
+    if (shockwaves[i].progress <= 0) shockwaves.splice(i, 1);
+  }
+
+  // 繪製雪花
+  snow.forEach(s => {
+    s.y += s.speedY;
+    s.x += Math.sin(time + s.z) * 0.4;
+    if (s.y > 500) s.y = -500;
+    const p = project3D(s.x, s.y, s.z);
+    if (p) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, s.size * p.scale, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(220, 240, 255, ${Math.min(0.8, p.scale * 0.6)})`;
+      ctx.fill();
+    }
+  });
+
+  // 繪製樹底全息光環
+  ctx.save();
+  for (let ring = 1; ring <= 3; ring++) {
+    ctx.beginPath();
+    const r = (BASE_RADIUS + ring * 24) + Math.sin(time * 2 + ring) * 4;
+    for (let a = 0; a <= Math.PI * 2; a += 0.1) {
+      const p = project3D(Math.cos(a) * r, TREE_HEIGHT * 0.52, Math.sin(a) * r);
+      if (p) {
+        if (a === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+    }
+    ctx.closePath();
+    ctx.strokeStyle = `rgba(100, 210, 255, ${0.18 / ring})`;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 繪製雙螺旋發光絲帶
+  ribbons.forEach(pts => {
+    ctx.beginPath();
+    let started = false;
+    pts.forEach(pt => {
+      const p = project3D(pt.x, pt.y, pt.z);
+      if (p) {
+        if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+        else ctx.lineTo(p.x, p.y);
+      }
+    });
+    ctx.strokeStyle = `hsla(${pts[0].hue}, 95%, 65%, 0.35)`;
+    ctx.lineWidth = 2.2;
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = `hsla(${pts[0].hue}, 95%, 65%, 0.8)`;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  });
+
+  // 計算所有粒子的投影並依 Z 軸深度排序（畫家演算法）
+  const projected = [];
+  for (let i = 0; i < particles.length; i++) {
+    const pt = particles[i];
+    let x = pt.baseX;
+    let y = pt.baseY;
+    let z = pt.baseZ;
+    let extraHue = 0;
+    let boost = 0;
+
+    // 計算極光能量波的影響
+    shockwaves.forEach(sw => {
+      const dist = Math.abs(pt.t - sw.progress);
+      if (dist < 0.08) {
+        const force = (1 - dist / 0.08);
+        x *= (1 + force * 0.25);
+        z *= (1 + force * 0.25);
+        extraHue = sw.hue;
+        boost = force;
+      }
+    });
+
+    const p = project3D(x, y, z);
+    if (p) {
+      projected.push({ p, pt, extraHue, boost });
+    }
+  }
+
+  projected.sort((a, b) => b.p.z - a.p.z);
+
+  // 渲染排序後的粒子
+  projected.forEach(({ p, pt, extraHue, boost }) => {
+    const twinkle = 0.7 + 0.3 * Math.sin(time * 3 + pt.phase);
+    const beatScale = pt.isOrnament ? (1 + beatPulse * 0.35) : 1;
+    const radius = pt.size * p.scale * beatScale * (1 + boost * 0.6);
+
+    const h = boost > 0.1 ? extraHue : pt.color.h;
+    const l = Math.min(90, pt.color.l * twinkle + boost * 30 + (pt.isOrnament ? beatPulse * 15 : 0));
+
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, Math.max(0.5, radius), 0, Math.PI * 2);
+    ctx.fillStyle = `hsl(${h}, ${pt.color.s}%, ${l}%)`;
+
+    if (pt.isOrnament || boost > 0.1) {
+      ctx.shadowBlur = 12 * p.scale;
+      ctx.shadowColor = `hsl(${h}, 100%, 65%)`;
+    } else {
+      ctx.shadowBlur = 0;
+    }
+    ctx.fill();
+  });
+  ctx.shadowBlur = 0;
+
+  // 繪製樹頂八芒星（隨音樂節拍呼吸發光）
+  const starPos = project3D(0, -TREE_HEIGHT * 0.54, 0);
+  if (starPos) {
+    ctx.save();
+    ctx.translate(starPos.x, starPos.y);
+    ctx.rotate(Math.sin(time) * 0.15);
+    const s = starPos.scale * (1 + beatPulse * 0.3);
+
+    // 外層光暈
+    const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 38 * s);
+    grad.addColorStop(0, 'rgba(255, 245, 180, 0.95)');
+    grad.addColorStop(0.4, 'rgba(255, 200, 50, 0.45)');
+    grad.addColorStop(1, 'rgba(255, 180, 0, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, 38 * s, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 八芒星本體
+    ctx.fillStyle = '#fffbe6';
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const angle = (i * Math.PI) / 4;
+      const len = (i % 2 === 0 ? 22 : 9) * s;
+      ctx.lineTo(Math.cos(angle) * len, Math.sin(angle) * len);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  requestAnimationFrame(render);
+}
+
+render();
+</script>
+</body>
+</html>
