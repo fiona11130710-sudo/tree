@@ -1,514 +1,579 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>3D 黃金螺旋全息聖誕樹</title>
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    background: radial-gradient(ellipse at bottom, #0b1622 0%, #020409 100%);
-    overflow: hidden;
-    height: 100vh;
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    user-select: none;
-    color: #fff;
-  }
-  canvas { display: block; cursor: grab; }
-  canvas:active { cursor: grabbing; }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Noël — 3D Luxury Interactive Tree</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Noto+Serif+TC:wght@300;500&display=swap');
 
-  #ui-layer {
-    position: absolute;
-    bottom: 28px;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    z-index: 10;
-    width: 90%;
-    max-width: 480px;
-  }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background-color: #030508;
+      overflow: hidden;
+      font-family: 'Cinzel', 'Noto Serif TC', serif;
+      color: #f5e6c8;
+      user-select: none;
+    }
+    #canvas-container {
+      width: 100vw;
+      height: 100vh;
+      cursor: grab;
+    }
+    #canvas-container:active { cursor: grabbing; }
 
-  #greeting-display {
-    font-size: 1.5rem;
-    font-weight: 300;
-    letter-spacing: 5px;
-    text-align: center;
-    color: #fff8e7;
-    text-shadow: 0 0 12px rgba(255, 215, 0, 0.8), 0 0 28px rgba(255, 140, 0, 0.5);
-    transition: all 0.3s ease;
-  }
+    /* 極簡精品級 UI */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 40px 24px;
+      background: radial-gradient(circle at center, transparent 55%, rgba(0, 0, 0, 0.75) 100%);
+    }
 
-  .controls {
-    display: flex;
-    gap: 8px;
-    background: rgba(255, 255, 255, 0.06);
-    backdrop-filter: blur(10px);
-    padding: 8px 14px;
-    border-radius: 30px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-  }
+    .header {
+      text-align: center;
+      opacity: 0.85;
+    }
+    .subtitle {
+      font-size: 0.75rem;
+      letter-spacing: 6px;
+      text-transform: uppercase;
+      color: #c5a059;
+      margin-bottom: 8px;
+    }
+    .title {
+      font-size: clamp(1.5rem, 3.5vw, 2.4rem);
+      font-weight: 400;
+      letter-spacing: 8px;
+      color: #fff8eb;
+      text-shadow: 0 2px 20px rgba(212, 175, 55, 0.35);
+    }
 
-  input {
-    background: transparent;
-    border: none;
-    outline: none;
-    color: #fff;
-    font-size: 0.9rem;
-    width: 170px;
-    padding: 4px 8px;
-  }
-  input::placeholder { color: rgba(255, 255, 255, 0.45); }
+    .footer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      pointer-events: auto;
+    }
 
-  button {
-    background: linear-gradient(135deg, #d4af37, #aa7c11);
-    border: none;
-    color: #000;
-    font-weight: 600;
-    padding: 6px 14px;
-    border-radius: 20px;
-    cursor: pointer;
-    font-size: 0.85rem;
-    transition: transform 0.15s, box-shadow 0.15s;
-  }
-  button:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 0 12px rgba(212, 175, 55, 0.7);
-  }
+    .glass-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(12, 16, 24, 0.55);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      padding: 8px 18px;
+      border-radius: 999px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+    }
 
-  #hint {
-    position: absolute;
-    top: 20px;
-    width: 100%;
-    text-align: center;
-    font-size: 0.82rem;
-    letter-spacing: 2px;
-    color: rgba(255, 255, 255, 0.5);
-    pointer-events: none;
-  }
-</style>
+    input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff8eb;
+      font-family: inherit;
+      font-size: 0.85rem;
+      letter-spacing: 2px;
+      width: 175px;
+    }
+    input::placeholder { color: rgba(245, 230, 200, 0.4); }
+
+    .btn {
+      background: transparent;
+      border: 1px solid rgba(212, 175, 55, 0.5);
+      color: #e6c785;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .btn:hover, .btn.active {
+      background: #d4af37;
+      color: #05070a;
+      box-shadow: 0 0 18px rgba(212, 175, 55, 0.5);
+    }
+
+    .hint {
+      font-size: 0.72rem;
+      letter-spacing: 3px;
+      color: rgba(245, 230, 200, 0.45);
+    }
+  </style>
+
+  <!-- 載入 Three.js 與後期特效模組 -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body>
+  <div id="canvas-container"></div>
 
-<div id="hint">拖曳旋轉視角 · 點擊發射極光能量波與啟動八音盒</div>
-<canvas id="scene"></canvas>
+  <div class="overlay">
+    <div class="header">
+      <div class="subtitle">Season's Greetings</div>
+      <h1 class="title" id="displayTitle">MERRY CHRISTMAS</h1>
+    </div>
 
-<div id="ui-layer">
-  <div id="greeting-display">MERRY CHRISTMAS</div>
-  <div class="controls">
-    <input type="text" id="nameInput" placeholder="輸入專屬對象名字..." maxlength="20">
-    <button id="musicBtn">♪ 播放音樂</button>
+    <div class="footer">
+      <div class="glass-bar">
+        <input type="text" id="recipientInput" placeholder="輸入專屬名字..." maxlength="18" />
+        <button class="btn" id="themeBtn">切換配色</button>
+        <button class="btn" id="audioBtn">♪ 音樂盒</button>
+      </div>
+      <div class="hint">拖曳旋轉 · 滾輪縮放細節 · 點擊樹身觸發星光</div>
+    </div>
   </div>
-</div>
 
-<script>
-const canvas = document.getElementById('scene');
-const ctx = canvas.getContext('2d');
-let W, H;
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-function resize() {
-  W = canvas.width = window.innerWidth;
-  H = canvas.height = window.innerHeight;
-}
-window.addEventListener('resize', resize);
-resize();
+    // 1. 場景、相機與高品質渲染器
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x030508, 0.028);
 
-// ================= 1. Web Audio API 八音盒物理合成器 =================
-let audioCtx = null;
-let isPlaying = false;
-let beatPulse = 0;
-let noteTimer = null;
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 5.2, 16.5);
 
-// 音符頻率表
-const NOTES = {
-  C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
-  C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00
-};
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
 
-// We Wish You a Merry Christmas 旋律
-const MELODY = [
-  ['D4', 0.4], ['G4', 0.4], ['G4', 0.2], ['A4', 0.2], ['G4', 0.2], ['F4', 0.2],
-  ['E4', 0.4], ['E4', 0.4], ['E4', 0.4], ['A4', 0.4], ['A4', 0.2], ['B4', 0.2],
-  ['A4', 0.2], ['G4', 0.2], ['F4', 0.4], ['D4', 0.4], ['D4', 0.4], ['B4', 0.4],
-  ['B4', 0.2], ['C5', 0.2], ['B4', 0.2], ['A4', 0.2], ['G4', 0.4], ['E4', 0.4],
-  ['D4', 0.2], ['D4', 0.2], ['E4', 0.4], ['A4', 0.4], ['F4', 0.4], ['G4', 0.8]
-];
+    // 真實環境反射貼圖（讓金屬球體有高級光澤）
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.65;
 
-function playMusicBoxNote(freq, duration) {
-  if (!audioCtx) return;
-  const now = audioCtx.currentTime;
+    // 2. 電影級 Bloom 後期處理
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.75,  // 輝光強度（克制不刺眼）
+      0.55,  // 半徑
+      0.82   // 閾值（只有高光與燈珠會發光）
+    );
+    composer.addPass(bloomPass);
 
-  // 主振盪器（正弦波模擬八音盒音簧）
-  const osc1 = audioCtx.createOscillator();
-  // 泛音振盪器（高八度增加金屬清脆感）
-  const osc2 = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
+    // 3. 軌道控制器（絲滑阻尼）
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.maxPolarAngle = Math.PI / 2 - 0.03; // 防止穿入地下
+    controls.minDistance = 7;
+    controls.maxDistance = 26;
+    controls.target.set(0, 4.2, 0);
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.65;
 
-  osc1.type = 'sine';
-  osc2.type = 'triangle';
-  osc1.frequency.setValueAtTime(freq, now);
-  osc2.frequency.setValueAtTime(freq * 2, now);
+    // 4. 燈光佈局
+    const ambientLight = new THREE.AmbientLight(0x1a2436, 1.2);
+    scene.add(ambientLight);
 
-  const osc2Gain = audioCtx.createGain();
-  osc2Gain.gain.setValueAtTime(0.15, now);
+    const topSpot = new THREE.SpotLight(0xffe6b3, 60);
+    topSpot.position.set(5, 16, 6);
+    topSpot.angle = Math.PI / 4;
+    topSpot.penumbra = 0.8;
+    scene.add(topSpot);
 
-  // 包絡線：瞬間敲擊 + 緩慢衰減
-  gain.gain.setValueAtTime(0.001, now);
-  gain.gain.exponentialRampToValueAtTime(0.25, now + 0.015);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration * 1.8);
+    const innerWarmLight = new THREE.PointLight(0xffaa33, 18, 14);
+    innerWarmLight.position.set(0, 4.2, 0);
+    scene.add(innerWarmLight);
 
-  osc1.connect(gain);
-  osc2.connect(osc2Gain);
-  osc2Gain.connect(gain);
-  gain.connect(audioCtx.destination);
+    const rimLight = new THREE.PointLight(0x4488ff, 12, 18);
+    rimLight.position.set(-6, 5, -6);
+    scene.add(rimLight);
 
-  osc1.start(now);
-  osc2.start(now);
-  osc1.stop(now + duration * 1.9);
-  osc2.stop(now + duration * 1.9);
-
-  // 觸發視覺節拍脈衝
-  beatPulse = 1.0;
-}
-
-function toggleMusic() {
-  if (!audioCtx) {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  }
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-
-  const btn = document.getElementById('musicBtn');
-  if (isPlaying) {
-    isPlaying = false;
-    clearTimeout(noteTimer);
-    btn.textContent = '♪ 播放音樂';
-  } else {
-    isPlaying = true;
-    btn.textContent = '❚❚ 暫停音樂';
-    let idx = 0;
-    function nextNote() {
-      if (!isPlaying) return;
-      const [note, dur] = MELODY[idx];
-      playMusicBoxNote(NOTES[note], dur);
-      idx = (idx + 1) % MELODY.length;
-      noteTimer = setTimeout(nextNote, dur * 1000);
-    }
-    nextNote();
-  }
-}
-
-document.getElementById('musicBtn').addEventListener('click', (e) => {
-  e.stopPropagation();
-  toggleMusic();
-});
-
-document.getElementById('nameInput').addEventListener('input', (e) => {
-  const val = e.target.value.trim();
-  const display = document.getElementById('greeting-display');
-  display.textContent = val ? `MERRY CHRISTMAS, ${val.toUpperCase()}` : 'MERRY CHRISTMAS';
-});
-
-// ================= 2. 3D 黃金角螺旋粒子與光帶系統 =================
-const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5)); // ~137.508 度
-const TREE_HEIGHT = 440;
-const BASE_RADIUS = 190;
-const PARTICLE_COUNT = 1100;
-
-const particles = [];
-const palette = [
-  { h: 145, s: 80, l: 55 }, // 翡翠綠
-  { h: 160, s: 85, l: 50 }, // 藍綠松針
-  { h: 45,  s: 100, l: 60 }, // 暖金
-  { h: 350, s: 90, l: 60 }, // 漿果紅
-  { h: 195, s: 95, l: 65 }  // 冰晶藍
-];
-
-for (let i = 0; i < PARTICLE_COUNT; i++) {
-  const t = i / PARTICLE_COUNT; // 0 (樹頂) -> 1 (樹底)
-  const theta = i * GOLDEN_ANGLE;
-  // 加入微小的分形波浪層次，模擬松枝一簇一簇的立體感
-  const branchWave = 1 + 0.14 * Math.sin(t * Math.PI * 16);
-  const r = Math.pow(t, 0.85) * BASE_RADIUS * branchWave;
-  const y = (t - 0.5) * TREE_HEIGHT;
-
-  const isOrnament = i % 11 === 0;
-  const col = isOrnament
-    ? palette[2 + (i % 3)]
-    : palette[i % 2];
-
-  particles.push({
-    baseX: Math.cos(theta) * r,
-    baseY: y,
-    baseZ: Math.sin(theta) * r,
-    t: t,
-    size: isOrnament ? (Math.random() * 2.5 + 2.8) : (Math.random() * 1.6 + 1.1),
-    color: col,
-    isOrnament: isOrnament,
-    phase: Math.random() * Math.PI * 2
-  });
-}
-
-// 雙螺旋流光絲帶
-const RIBBON_POINTS = 180;
-const ribbons = [0, Math.PI].map((offset, idx) => {
-  const pts = [];
-  for (let i = 0; i < RIBBON_POINTS; i++) {
-    const t = i / RIBBON_POINTS;
-    const angle = t * Math.PI * 7 + offset;
-    const r = Math.pow(t, 0.85) * (BASE_RADIUS + 14);
-    const y = (t - 0.5) * TREE_HEIGHT;
-    pts.push({
-      x: Math.cos(angle) * r,
-      y: y,
-      z: Math.sin(angle) * r,
-      t: t,
-      hue: idx === 0 ? 45 : 190
+    // 5. 鏡面暗色冰湖地面 + 幾何光環
+    const floorGeo = new THREE.CircleGeometry(28, 64);
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: 0x05080f,
+      metalness: 0.92,
+      roughness: 0.14
     });
-  }
-  return pts;
-});
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
 
-// 背景星塵與雪花
-const snow = Array.from({ length: 140 }, () => ({
-  x: (Math.random() - 0.5) * 1600,
-  y: (Math.random() - 0.5) * 1000,
-  z: Math.random() * 900 - 200,
-  size: Math.random() * 2 + 0.8,
-  speedY: Math.random() * 0.9 + 0.3,
-  drift: Math.random() * 0.02
-}));
-
-// 極光能量波陣列
-const shockwaves = [];
-
-// ================= 3. 3D 攝影機與互動控制 =================
-let rotY = 0;
-let rotX = 0.12;
-let targetRotY = 0;
-let targetRotX = 0.12;
-let isDragging = false;
-let lastMouseX = 0;
-let lastMouseY = 0;
-let dragDistance = 0;
-
-canvas.addEventListener('pointerdown', (e) => {
-  isDragging = true;
-  lastMouseX = e.clientX;
-  lastMouseY = e.clientY;
-  dragDistance = 0;
-});
-
-window.addEventListener('pointermove', (e) => {
-  if (!isDragging) return;
-  const dx = e.clientX - lastMouseX;
-  const dy = e.clientY - lastMouseY;
-  dragDistance += Math.hypot(dx, dy);
-  targetRotY += dx * 0.007;
-  targetRotX = Math.max(-0.45, Math.min(0.65, targetRotX + dy * 0.004));
-  lastMouseX = e.clientX;
-  lastMouseY = e.clientY;
-});
-
-window.addEventListener('pointerup', () => {
-  if (isDragging && dragDistance < 6) {
-    // 視為點擊：發射極光能量波
-    shockwaves.push({ progress: 1.0, hue: Math.random() * 360 });
-    if (!isPlaying && !audioCtx) toggleMusic();
-  }
-  isDragging = false;
-});
-
-function project3D(x, y, z) {
-  // 繞 Y 軸旋轉
-  const cosY = Math.cos(rotY);
-  const sinY = Math.sin(rotY);
-  const x1 = x * cosY - z * sinY;
-  const z1 = z * cosY + x * sinY;
-
-  // 繞 X 軸俯仰
-  const cosX = Math.cos(rotX);
-  const sinX = Math.sin(rotX);
-  const y2 = y * cosX - z1 * sinX;
-  const z2 = z1 * cosX + y * sinX;
-
-  const fov = 560;
-  const depth = fov + z2 + 120;
-  if (depth <= 10) return null;
-  const scale = fov / depth;
-  return {
-    x: W / 2 + x1 * scale,
-    y: H / 2 + y2 * scale - 20,
-    scale: scale,
-    z: z2
-  };
-}
-
-// ================= 4. 主渲染迴圈 =================
-let time = 0;
-
-function render() {
-  time += 0.025;
-  beatPulse *= 0.92;
-
-  // 背景微光拖尾效果
-  ctx.fillStyle = 'rgba(4, 9, 18, 0.38)';
-  ctx.fillRect(0, 0, W, H);
-
-  if (!isDragging) {
-    targetRotY += 0.006;
-  }
-  rotY += (targetRotY - rotY) * 0.08;
-  rotX += (targetRotX - rotX) * 0.08;
-
-  // 更新極光能量波
-  for (let i = shockwaves.length - 1; i >= 0; i--) {
-    shockwaves[i].progress -= 0.016;
-    if (shockwaves[i].progress <= 0) shockwaves.splice(i, 1);
-  }
-
-  // 繪製雪花
-  snow.forEach(s => {
-    s.y += s.speedY;
-    s.x += Math.sin(time + s.z) * 0.4;
-    if (s.y > 500) s.y = -500;
-    const p = project3D(s.x, s.y, s.z);
-    if (p) {
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, s.size * p.scale, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(220, 240, 255, ${Math.min(0.8, p.scale * 0.6)})`;
-      ctx.fill();
-    }
-  });
-
-  // 繪製樹底全息光環
-  ctx.save();
-  for (let ring = 1; ring <= 3; ring++) {
-    ctx.beginPath();
-    const r = (BASE_RADIUS + ring * 24) + Math.sin(time * 2 + ring) * 4;
-    for (let a = 0; a <= Math.PI * 2; a += 0.1) {
-      const p = project3D(Math.cos(a) * r, TREE_HEIGHT * 0.52, Math.sin(a) * r);
-      if (p) {
-        if (a === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
-      }
-    }
-    ctx.closePath();
-    ctx.strokeStyle = `rgba(100, 210, 255, ${0.18 / ring})`;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // 繪製雙螺旋發光絲帶
-  ribbons.forEach(pts => {
-    ctx.beginPath();
-    let started = false;
-    pts.forEach(pt => {
-      const p = project3D(pt.x, pt.y, pt.z);
-      if (p) {
-        if (!started) { ctx.moveTo(p.x, p.y); started = true; }
-        else ctx.lineTo(p.x, p.y);
-      }
+    // 地面極細金色同心圓紋理
+    [3.8, 5.2, 7.0].forEach((radius, idx) => {
+      const ringGeo = new THREE.RingGeometry(radius, radius + 0.025, 128);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xd4af37,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.25 - idx * 0.06
+      });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.01;
+      scene.add(ring);
     });
-    ctx.strokeStyle = `hsla(${pts[0].hue}, 95%, 65%, 0.35)`;
-    ctx.lineWidth = 2.2;
-    ctx.shadowBlur = 12;
-    ctx.shadowColor = `hsla(${pts[0].hue}, 95%, 65%, 0.8)`;
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-  });
 
-  // 計算所有粒子的投影並依 Z 軸深度排序（畫家演算法）
-  const projected = [];
-  for (let i = 0; i < particles.length; i++) {
-    const pt = particles[i];
-    let x = pt.baseX;
-    let y = pt.baseY;
-    let z = pt.baseZ;
-    let extraHue = 0;
-    let boost = 0;
+    // 6. 建構高質感 3D 聖誕樹群組
+    const treeGroup = new THREE.Group();
+    scene.add(treeGroup);
 
-    // 計算極光能量波的影響
-    shockwaves.forEach(sw => {
-      const dist = Math.abs(pt.t - sw.progress);
-      if (dist < 0.08) {
-        const force = (1 - dist / 0.08);
-        x *= (1 + force * 0.25);
-        z *= (1 + force * 0.25);
-        extraHue = sw.hue;
-        boost = force;
+    const TREE_HEIGHT = 8.4;
+    const BASE_RADIUS = 3.3;
+
+    // 配色主題（高定香檳金 / 祖母綠珠寶 / 冰川銀藍）
+    const THEMES = [
+      {
+        name: '香檳黑金',
+        needles: [0x0a291e, 0x0f3b2c, 0x061c14],
+        ornaments: [0xd4af37, 0xf3e5ab, 0x1c1c21, 0x8a2323],
+        glow: 0xffd27d
+      },
+      {
+        name: '冰川銀藍',
+        needles: [0x0d2238, 0x143352, 0x081626],
+        ornaments: [0xe8f1f8, 0x8bb8e8, 0xd4af37, 0x2b4c7e],
+        glow: 0xa6d8ff
+      },
+      {
+        name: '皇家勃艮第',
+        needles: [0x0c261b, 0x133828, 0x081a12],
+        ornaments: [0x7a121c, 0xd4af37, 0xf7e7ce, 0x3d080d],
+        glow: 0xffb86c
+      }
+    ];
+    let currentThemeIdx = 0;
+
+    // (A) 幾何晶面松針層（使用 InstancedMesh 提升效能與質感）
+    const needleCount = 950;
+    const needleGeo = new THREE.ConeGeometry(0.18, 0.55, 5);
+    const needleMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.55,
+      metalness: 0.15,
+      flatShading: true
+    });
+    const needleInstanced = new THREE.InstancedMesh(needleGeo, needleMat, needleCount);
+
+    const dummy = new THREE.Object3D();
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
+    for (let i = 0; i < needleCount; i++) {
+      const t = i / needleCount;
+      const y = 0.45 + t * (TREE_HEIGHT - 0.5);
+      const layerWave = 1 + 0.16 * Math.sin(t * Math.PI * 14);
+      const maxR = Math.pow(1 - t, 0.88) * BASE_RADIUS * layerWave;
+      const r = maxR * (0.45 + 0.55 * Math.sqrt((i % 7) / 7));
+      const angle = i * goldenAngle;
+
+      dummy.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+      // 讓松針向外並略微向下垂墜，模擬真實雲杉枝條
+      dummy.lookAt(Math.cos(angle) * (r + 1), y - 0.35, Math.sin(angle) * (r + 1));
+      dummy.rotateX(Math.PI / 2);
+      const scale = (1 - t * 0.45) * (0.8 + Math.random() * 0.5);
+      dummy.scale.set(scale, scale, scale);
+      dummy.updateMatrix();
+      needleInstanced.setMatrixAt(i, dummy.matrix);
+    }
+    treeGroup.add(needleInstanced);
+
+    // (B) 鏡面金屬與琺瑯質感裝飾球
+    const ornamentCount = 135;
+    const sphereGeo = new THREE.SphereGeometry(1, 32, 32);
+    const ornamentMeshes = [];
+
+    for (let i = 0; i < ornamentCount; i++) {
+      const t = 0.06 + (i / ornamentCount) * 0.86;
+      const angle = i * goldenAngle * 2.1;
+      const layerWave = 1 + 0.16 * Math.sin(t * Math.PI * 14);
+      const r = Math.pow(1 - t, 0.88) * BASE_RADIUS * layerWave * 0.96;
+      const y = 0.45 + t * (TREE_HEIGHT - 0.5);
+
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xd4af37,
+        metalness: 0.88,
+        roughness: 0.14
+      });
+      const mesh = new THREE.Mesh(sphereGeo, mat);
+      const size = (0.13 + Math.random() * 0.11) * (1 - t * 0.35);
+      mesh.scale.setScalar(size);
+      mesh.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+      treeGroup.add(mesh);
+      ornamentMeshes.push({ mesh, colorSlot: i % 4 });
+    }
+
+    // (C) 暖光微縮燈珠串（螺旋纏繞）
+    const bulbCount = 260;
+    const bulbGeo = new THREE.SphereGeometry(0.045, 12, 12);
+    const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffd27d });
+    const bulbInstanced = new THREE.InstancedMesh(bulbGeo, bulbMat, bulbCount);
+    const bulbData = [];
+
+    for (let i = 0; i < bulbCount; i++) {
+      const t = i / bulbCount;
+      const angle = t * Math.PI * 18;
+      const layerWave = 1 + 0.15 * Math.sin(t * Math.PI * 14);
+      const r = Math.pow(1 - t, 0.88) * (BASE_RADIUS + 0.08) * layerWave;
+      const y = 0.45 + t * (TREE_HEIGHT - 0.45);
+
+      dummy.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+      dummy.scale.setScalar(1);
+      dummy.updateMatrix();
+      bulbInstanced.setMatrixAt(i, dummy.matrix);
+      bulbData.push({ pos: dummy.position.clone(), phase: Math.random() * Math.PI * 2 });
+    }
+    treeGroup.add(bulbInstanced);
+
+    // (D) 螺旋流光金絲帶（3D 管狀幾何體）
+    const ribbonPoints = [];
+    for (let i = 0; i <= 160; i++) {
+      const t = i / 160;
+      const angle = t * Math.PI * 9;
+      const r = Math.pow(1 - t, 0.88) * (BASE_RADIUS + 0.16);
+      const y = 0.4 + t * (TREE_HEIGHT - 0.35);
+      ribbonPoints.push(new THREE.Vector3(Math.cos(angle) * r, y, Math.sin(angle) * r));
+    }
+    const ribbonCurve = new THREE.CatmullRomCurve3(ribbonPoints);
+    const ribbonGeo = new THREE.TubeGeometry(ribbonCurve, 220, 0.022, 8, false);
+    const ribbonMat = new THREE.MeshStandardMaterial({
+      color: 0xf7dfa1,
+      emissive: 0xd4af37,
+      emissiveIntensity: 0.7,
+      metalness: 0.9,
+      roughness: 0.2
+    });
+    const ribbonMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
+    treeGroup.add(ribbonMesh);
+
+    // (E) 樹頂立體多面體星芒（八面體雙星）
+    const topperGroup = new THREE.Group();
+    topperGroup.position.set(0, TREE_HEIGHT + 0.35, 0);
+
+    const starMat = new THREE.MeshStandardMaterial({
+      color: 0xfff5d6,
+      emissive: 0xffcf66,
+      emissiveIntensity: 1.4,
+      metalness: 0.9,
+      roughness: 0.1
+    });
+    const starCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), starMat);
+    starCore.scale.set(0.7, 1.45, 0.7);
+    const starCross = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), starMat);
+    starCross.rotation.z = Math.PI / 2;
+    starCross.scale.set(0.55, 1.25, 0.55);
+
+    topperGroup.add(starCore, starCross);
+    treeGroup.add(topperGroup);
+
+    // 套用主題色彩函式
+    function applyTheme(idx) {
+      const theme = THEMES[idx];
+      const col = new THREE.Color();
+
+      for (let i = 0; i < needleCount; i++) {
+        const hex = theme.needles[i % theme.needles.length];
+        col.setHex(hex);
+        needleInstanced.setColorAt(i, col);
+      }
+      needleInstanced.instanceColor.needsUpdate = true;
+
+      ornamentMeshes.forEach(item => {
+        item.mesh.material.color.setHex(theme.ornaments[item.colorSlot]);
+      });
+
+      bulbMat.color.setHex(theme.glow);
+      ribbonMat.emissive.setHex(theme.glow);
+      starMat.emissive.setHex(theme.glow);
+      innerWarmLight.color.setHex(theme.glow);
+    }
+    applyTheme(0);
+
+    // 7. 懸浮金粉微塵（營造空氣感）
+    const dustCount = 450;
+    const dustGeo = new THREE.BufferGeometry();
+    const dustPos = new Float32Array(dustCount * 3);
+    const dustSpeeds = [];
+
+    for (let i = 0; i < dustCount; i++) {
+      dustPos[i * 3] = (Math.random() - 0.5) * 24;
+      dustPos[i * 3 + 1] = Math.random() * 14;
+      dustPos[i * 3 + 2] = (Math.random() - 0.5) * 24;
+      dustSpeeds.push(0.004 + Math.random() * 0.008);
+    }
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+
+    const dustMat = new THREE.PointsMaterial({
+      color: 0xffe8b3,
+      size: 0.07,
+      transparent: true,
+      opacity: 0.65,
+      blending: THREE.AdditiveBlending
+    });
+    const dustSystem = new THREE.Points(dustGeo, dustMat);
+    scene.add(dustSystem);
+
+    // 8. 點擊觸發星光脈衝互動
+    let pulseEnergy = 0;
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downPos = { x: 0, y: 0 };
+
+    window.addEventListener('pointerdown', (e) => {
+      downPos = { x: e.clientX, y: e.clientY };
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(treeGroup.children, true);
+      if (hits.length > 0) {
+        pulseEnergy = 1.0;
       }
     });
 
-    const p = project3D(x, y, z);
-    if (p) {
-      projected.push({ p, pt, extraHue, boost });
+    // 9. UI 事件與八音盒音效
+    document.getElementById('recipientInput').addEventListener('input', (e) => {
+      const name = e.target.value.trim();
+      document.getElementById('displayTitle').textContent = name
+        ? `MERRY CHRISTMAS, ${name.toUpperCase()}`
+        : 'MERRY CHRISTMAS';
+    });
+
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      currentThemeIdx = (currentThemeIdx + 1) % THEMES.length;
+      applyTheme(currentThemeIdx);
+      pulseEnergy = 0.8;
+    });
+
+    // Web Audio API 清脆鋼片琴音色
+    let audioCtx = null;
+    let musicOn = false;
+    let timer = null;
+    const FREQS = {
+      E4: 329.63, G4: 392.00, A4: 440.00, B4: 493.88,
+      C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99
+    };
+    const SONG = [
+      ['E5', 0.35], ['E5', 0.35], ['E5', 0.7],
+      ['E5', 0.35], ['E5', 0.35], ['E5', 0.7],
+      ['E5', 0.35], ['G5', 0.35], ['C5', 0.5], ['D5', 0.25], ['E5', 1.1],
+      ['G4', 0.35], ['E5', 0.35], ['D5', 0.35], ['C5', 0.35], ['G4', 1.0]
+    ];
+
+    function playCelesta(freq, dur) {
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur * 2.2);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + dur * 2.3);
+      pulseEnergy = Math.max(pulseEnergy, 0.45);
     }
-  }
 
-  projected.sort((a, b) => b.p.z - a.p.z);
+    const audioBtn = document.getElementById('audioBtn');
+    audioBtn.addEventListener('click', () => {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
 
-  // 渲染排序後的粒子
-  projected.forEach(({ p, pt, extraHue, boost }) => {
-    const twinkle = 0.7 + 0.3 * Math.sin(time * 3 + pt.phase);
-    const beatScale = pt.isOrnament ? (1 + beatPulse * 0.35) : 1;
-    const radius = pt.size * p.scale * beatScale * (1 + boost * 0.6);
+      musicOn = !musicOn;
+      audioBtn.classList.toggle('active', musicOn);
+      audioBtn.textContent = musicOn ? '❚❚ 暫停' : '♪ 音樂盒';
 
-    const h = boost > 0.1 ? extraHue : pt.color.h;
-    const l = Math.min(90, pt.color.l * twinkle + boost * 30 + (pt.isOrnament ? beatPulse * 15 : 0));
+      if (musicOn) {
+        let step = 0;
+        const loop = () => {
+          if (!musicOn) return;
+          const [note, dur] = SONG[step];
+          playCelesta(FREQS[note], dur);
+          step = (step + 1) % SONG.length;
+          timer = setTimeout(loop, dur * 1000);
+        };
+        loop();
+      } else {
+        clearTimeout(timer);
+      }
+    });
 
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, Math.max(0.5, radius), 0, Math.PI * 2);
-    ctx.fillStyle = `hsl(${h}, ${pt.color.s}%, ${l}%)`;
+    // 10. 視窗縮放與主渲染循環
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
+    });
 
-    if (pt.isOrnament || boost > 0.1) {
-      ctx.shadowBlur = 12 * p.scale;
-      ctx.shadowColor = `hsl(${h}, 100%, 65%)`;
-    } else {
-      ctx.shadowBlur = 0;
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+      pulseEnergy *= 0.93;
+
+      controls.update();
+
+      // 樹頂雙星優雅自轉
+      topperGroup.rotation.y = elapsed * 0.6;
+      starMat.emissiveIntensity = 1.3 + Math.sin(elapsed * 2.5) * 0.3 + pulseEnergy * 1.5;
+
+      // 內部暖光與輝光呼吸感
+      innerWarmLight.intensity = 16 + Math.sin(elapsed * 2) * 3 + pulseEnergy * 25;
+      bloomPass.strength = 0.72 + pulseEnergy * 0.45;
+
+      // 燈珠微幅呼吸閃爍
+      for (let i = 0; i < bulbCount; i++) {
+        const b = bulbData[i];
+        const s = 0.85 + 0.35 * Math.sin(elapsed * 3.2 + b.phase) + pulseEnergy * 0.5;
+        dummy.position.copy(b.pos);
+        dummy.scale.setScalar(s);
+        dummy.updateMatrix();
+        bulbInstanced.setMatrixAt(i, dummy.matrix);
+      }
+      bulbInstanced.instanceMatrix.needsUpdate = true;
+
+      // 金粉星塵緩緩飄落
+      const positions = dustSystem.geometry.attributes.position.array;
+      for (let i = 0; i < dustCount; i++) {
+        positions[i * 3 + 1] -= dustSpeeds[i];
+        positions[i * 3] += Math.sin(elapsed + i) * 0.002;
+        if (positions[i * 3 + 1] < 0) positions[i * 3 + 1] = 14;
+      }
+      dustSystem.geometry.attributes.position.needsUpdate = true;
+
+      composer.render();
     }
-    ctx.fill();
-  });
-  ctx.shadowBlur = 0;
 
-  // 繪製樹頂八芒星（隨音樂節拍呼吸發光）
-  const starPos = project3D(0, -TREE_HEIGHT * 0.54, 0);
-  if (starPos) {
-    ctx.save();
-    ctx.translate(starPos.x, starPos.y);
-    ctx.rotate(Math.sin(time) * 0.15);
-    const s = starPos.scale * (1 + beatPulse * 0.3);
-
-    // 外層光暈
-    const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 38 * s);
-    grad.addColorStop(0, 'rgba(255, 245, 180, 0.95)');
-    grad.addColorStop(0.4, 'rgba(255, 200, 50, 0.45)');
-    grad.addColorStop(1, 'rgba(255, 180, 0, 0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(0, 0, 38 * s, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 八芒星本體
-    ctx.fillStyle = '#fffbe6';
-    ctx.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const angle = (i * Math.PI) / 4;
-      const len = (i % 2 === 0 ? 22 : 9) * s;
-      ctx.lineTo(Math.cos(angle) * len, Math.sin(angle) * len);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
-
-  requestAnimationFrame(render);
-}
-
-render();
-</script>
+    animate();
+  </script>
 </body>
 </html>
