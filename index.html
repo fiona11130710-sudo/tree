@@ -97,7 +97,7 @@
       color: rgba(245, 230, 200, 0.42);
     }
 
-    /* 展示中 HUD */
+    /* 展示中 HUD（優化上下安全距離，不遮擋樹體） */
     .overlay {
       position: absolute;
       inset: 0;
@@ -105,7 +105,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 36px 24px;
+      padding: 24px 20px 22px;
       opacity: 0;
       transition: opacity 1.2s ease;
     }
@@ -114,19 +114,19 @@
     .header { text-align: center; }
     .seed-badge {
       display: inline-block;
-      font-size: 0.68rem;
+      font-size: 0.65rem;
       letter-spacing: 3px;
       color: #c5a059;
       border: 1px solid rgba(212, 175, 55, 0.3);
       padding: 3px 12px;
       border-radius: 999px;
-      margin-bottom: 10px;
-      background: rgba(5, 8, 15, 0.55);
+      margin-bottom: 6px;
+      background: rgba(5, 8, 15, 0.65);
     }
     .title {
-      font-size: clamp(1.3rem, 3vw, 2.1rem);
+      font-size: clamp(1.05rem, 2.3vw, 1.65rem);
       font-weight: 400;
-      letter-spacing: 7px;
+      letter-spacing: 6px;
       color: #fff8eb;
       text-shadow: 0 2px 20px rgba(212, 175, 55, 0.35);
     }
@@ -135,26 +135,26 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       pointer-events: auto;
     }
     .glass-bar {
       display: flex;
-      gap: 10px;
-      background: rgba(12, 16, 24, 0.6);
+      gap: 8px;
+      background: rgba(12, 16, 24, 0.62);
       backdrop-filter: blur(14px);
       border: 1px solid rgba(212, 175, 55, 0.25);
-      padding: 7px 14px;
+      padding: 6px 12px;
       border-radius: 999px;
     }
     .btn {
       background: transparent;
       border: 1px solid rgba(212, 175, 55, 0.45);
       color: #e6c785;
-      padding: 6px 14px;
+      padding: 5px 13px;
       border-radius: 999px;
       font-family: inherit;
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       letter-spacing: 1.5px;
       cursor: pointer;
       transition: all 0.25s ease;
@@ -164,9 +164,9 @@
       color: #05070a;
     }
     .hint {
-      font-size: 0.7rem;
-      letter-spacing: 2.5px;
-      color: rgba(245, 230, 200, 0.45);
+      font-size: 0.68rem;
+      letter-spacing: 2px;
+      color: rgba(245, 230, 200, 0.42);
     }
   </style>
 
@@ -217,7 +217,7 @@
     import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
     import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-    // ================= 1. 決定性雜湊與 PRNG（核心差異點） =================
+    // ================= 1. 決定性雜湊與 PRNG =================
     function hashString(str) {
       let h = 2166136261 >>> 0;
       for (let i = 0; i < str.length; i++) {
@@ -237,7 +237,6 @@
       };
     }
 
-    // 5 套精品配色庫（由種子決定）
     const PALETTES = [
       { name: '香檳黑金', needles: [0x0a291e, 0x0f3b2c, 0x061c14], ornaments: [0xd4af37, 0xf3e5ab, 0x1c1c21, 0x8a2323], glow: 0xffd27d },
       { name: '冰川銀藍', needles: [0x0d2238, 0x143352, 0x081626], ornaments: [0xe8f1f8, 0x8bb8e8, 0xd4af37, 0x2b4c7e], glow: 0xa6d8ff },
@@ -249,10 +248,11 @@
     // ================= 2. 場景與電影級渲染管線 =================
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x030508, 0.026);
+    scene.fog = new THREE.FogExp2(0x030508, 0.022);
 
+    // 拉遠相機距離並微調高度，讓樹頂與樹底完整留白
     const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.set(0, 5.2, 16.5);
+    camera.position.set(0, 5.4, 21.5);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -277,9 +277,10 @@
     controls.enableDamping = true;
     controls.dampingFactor = 0.05;
     controls.maxPolarAngle = Math.PI / 2 - 0.03;
-    controls.minDistance = 7;
-    controls.maxDistance = 26;
-    controls.target.set(0, 4.2, 0);
+    controls.minDistance = 8;
+    controls.maxDistance = 30;
+    // 焦點稍低，讓整棵樹在視覺中心偏下且上方留白充足
+    controls.target.set(0, 3.8, 0);
     controls.autoRotate = true;
     controls.autoRotateSpeed = 0.6;
 
@@ -300,7 +301,7 @@
     scene.add(rimLight);
 
     const floor = new THREE.Mesh(
-      new THREE.CircleGeometry(28, 64),
+      new THREE.CircleGeometry(30, 64),
       new THREE.MeshStandardMaterial({ color: 0x05080f, metalness: 0.92, roughness: 0.14 })
     );
     floor.rotation.x = -Math.PI / 2;
@@ -322,9 +323,9 @@
     const dustPos = new Float32Array(dustCount * 3);
     const dustSpeeds = [];
     for (let i = 0; i < dustCount; i++) {
-      dustPos[i * 3] = (Math.random() - 0.5) * 24;
+      dustPos[i * 3] = (Math.random() - 0.5) * 26;
       dustPos[i * 3 + 1] = Math.random() * 14;
-      dustPos[i * 3 + 2] = (Math.random() - 0.5) * 24;
+      dustPos[i * 3 + 2] = (Math.random() - 0.5) * 26;
       dustSpeeds.push(0.004 + Math.random() * 0.008);
     }
     dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
@@ -366,15 +367,13 @@
       const seed = hashString(name);
       const rand = createPRNG(seed);
 
-      // 依種子決定整棵樹的獨一無二基因參數
       const palette = PALETTES[Math.floor(rand() * PALETTES.length)];
       const treeHeight = 7.4 + rand() * 1.8;
       const baseRadius = 2.8 + rand() * 0.9;
-      const layerFreq = 10 + Math.floor(rand() * 9); // 松枝層次波浪數
-      const spiralTurns = 7 + Math.floor(rand() * 5); // 金絲帶纏繞圈數
+      const layerFreq = 10 + Math.floor(rand() * 9);
+      const spiralTurns = 7 + Math.floor(rand() * 5);
       const goldenAngle = Math.PI * (3 - Math.sqrt(5)) * (0.98 + rand() * 0.04);
 
-      // 更新介面顯示
       document.getElementById('seedBadge').textContent = `SEED #${seed.toString(16).toUpperCase().padStart(8, '0')} · ${palette.name}`;
       document.getElementById('displayTitle').textContent = `MERRY CHRISTMAS, ${name.toUpperCase()}`;
 
@@ -487,7 +486,6 @@
 
       innerWarmLight.color.setHex(palette.glow);
 
-      // 啟動生長動畫
       growthProgress = 0;
       isGrowing = true;
     }
@@ -518,7 +516,6 @@
       isGrowing = true;
     });
 
-    // 點擊樹身觸發星光脈衝
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let downPos = { x: 0, y: 0 };
@@ -531,7 +528,6 @@
       if (raycaster.intersectObjects(treeGroup.children, true).length > 0) pulseEnergy = 1.0;
     });
 
-    // 八音盒音效
     let audioCtx = null, musicOn = false, timer = null;
     const FREQS = { E4: 329.63, G4: 392.00, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99 };
     const SONG = [
@@ -594,12 +590,10 @@
           if (growthProgress >= 1.0) isGrowing = false;
         }
 
-        // 逐層生長曲線（easeOutCubic）
         for (let i = 0; i < needleData.length; i++) {
           const d = needleData[i];
           const localP = Math.max(0, Math.min(1, (growthProgress - d.t * 0.72) / 0.28));
           const ease = 1 - Math.pow(1 - localP, 3);
-          const swirlAngle = d.angle + (1 - ease) * 1.4;
           const rMult = 0.2 + ease * 0.8;
           dummy.position.set(
             d.targetPos.x * rMult,
@@ -614,7 +608,6 @@
         }
         needleInstanced.instanceMatrix.needsUpdate = true;
 
-        // 裝飾球彈出
         for (let i = 0; i < ornamentData.length; i++) {
           const o = ornamentData[i];
           const localP = Math.max(0, Math.min(1, (growthProgress - o.t * 0.78) / 0.22));
@@ -622,7 +615,6 @@
           o.mesh.scale.setScalar(Math.max(0.001, o.targetScale * bounce));
         }
 
-        // 燈珠亮起與呼吸
         for (let i = 0; i < bulbData.length; i++) {
           const b = bulbData[i];
           const localP = Math.max(0, Math.min(1, (growthProgress - b.t * 0.82) / 0.18));
@@ -634,10 +626,8 @@
         }
         bulbInstanced.instanceMatrix.needsUpdate = true;
 
-        // 金絲帶漸顯
         ribbonMesh.material.opacity = Math.max(0, (growthProgress - 0.55) / 0.45);
 
-        // 樹頂雙星壓軸綻放
         const starP = Math.max(0, (growthProgress - 0.82) / 0.18);
         topperGroup.scale.setScalar(Math.max(0.001, starP));
         topperGroup.rotation.y = elapsed * 0.6;
@@ -647,7 +637,6 @@
         bloomPass.strength = 0.72 + pulseEnergy * 0.45;
       }
 
-      // 星塵飄落
       const positions = dustSystem.geometry.attributes.position.array;
       for (let i = 0; i < dustCount; i++) {
         positions[i * 3 + 1] -= dustSpeeds[i];
