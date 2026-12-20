@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Noël — 3D Luxury Interactive Tree</title>
+  <title>Noël — Generative 3D Seeded Tree</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Noto+Serif+TC:wght@300;500&display=swap');
 
@@ -22,7 +22,82 @@
     }
     #canvas-container:active { cursor: grabbing; }
 
-    /* 極簡精品級 UI */
+    /* 開場揭曉介面 */
+    #intro-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      background: radial-gradient(circle at center, rgba(12, 18, 28, 0.72) 0%, rgba(2, 4, 8, 0.96) 100%);
+      backdrop-filter: blur(8px);
+      transition: opacity 1.1s ease, visibility 1.1s ease;
+    }
+    #intro-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .intro-sub {
+      font-size: 0.75rem;
+      letter-spacing: 6px;
+      color: #c5a059;
+      text-transform: uppercase;
+    }
+    .intro-title {
+      font-size: clamp(1.4rem, 3.5vw, 2.2rem);
+      font-weight: 400;
+      letter-spacing: 6px;
+      color: #fff8eb;
+      text-align: center;
+    }
+    .intro-box {
+      display: flex;
+      gap: 10px;
+      padding: 8px 10px 8px 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      background: rgba(10, 14, 22, 0.75);
+      box-shadow: 0 12px 45px rgba(0, 0, 0, 0.65);
+    }
+    .intro-box input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff8eb;
+      font-family: inherit;
+      font-size: 0.95rem;
+      letter-spacing: 2px;
+      width: 210px;
+    }
+    .intro-box input::placeholder { color: rgba(245, 230, 200, 0.38); }
+    .primary-btn {
+      background: linear-gradient(135deg, #e6c785, #b88b2e);
+      border: none;
+      color: #05070a;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.85rem;
+      letter-spacing: 2px;
+      padding: 10px 22px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .primary-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 22px rgba(212, 175, 55, 0.55);
+    }
+    .intro-tip {
+      font-size: 0.72rem;
+      letter-spacing: 2px;
+      color: rgba(245, 230, 200, 0.42);
+    }
+
+    /* 展示中 HUD */
     .overlay {
       position: absolute;
       inset: 0;
@@ -30,25 +105,28 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 40px 24px;
-      background: radial-gradient(circle at center, transparent 55%, rgba(0, 0, 0, 0.75) 100%);
+      padding: 36px 24px;
+      opacity: 0;
+      transition: opacity 1.2s ease;
     }
+    .overlay.visible { opacity: 1; }
 
-    .header {
-      text-align: center;
-      opacity: 0.85;
-    }
-    .subtitle {
-      font-size: 0.75rem;
-      letter-spacing: 6px;
-      text-transform: uppercase;
+    .header { text-align: center; }
+    .seed-badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      letter-spacing: 3px;
       color: #c5a059;
-      margin-bottom: 8px;
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      padding: 3px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      background: rgba(5, 8, 15, 0.55);
     }
     .title {
-      font-size: clamp(1.5rem, 3.5vw, 2.4rem);
+      font-size: clamp(1.3rem, 3vw, 2.1rem);
       font-weight: 400;
-      letter-spacing: 8px;
+      letter-spacing: 7px;
       color: #fff8eb;
       text-shadow: 0 2px 20px rgba(212, 175, 55, 0.35);
     }
@@ -57,38 +135,21 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 14px;
+      gap: 10px;
       pointer-events: auto;
     }
-
     .glass-bar {
       display: flex;
-      align-items: center;
       gap: 10px;
-      background: rgba(12, 16, 24, 0.55);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      background: rgba(12, 16, 24, 0.6);
+      backdrop-filter: blur(14px);
       border: 1px solid rgba(212, 175, 55, 0.25);
-      padding: 8px 18px;
+      padding: 7px 14px;
       border-radius: 999px;
-      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
     }
-
-    input {
-      background: transparent;
-      border: none;
-      outline: none;
-      color: #fff8eb;
-      font-family: inherit;
-      font-size: 0.85rem;
-      letter-spacing: 2px;
-      width: 175px;
-    }
-    input::placeholder { color: rgba(245, 230, 200, 0.4); }
-
     .btn {
       background: transparent;
-      border: 1px solid rgba(212, 175, 55, 0.5);
+      border: 1px solid rgba(212, 175, 55, 0.45);
       color: #e6c785;
       padding: 6px 14px;
       border-radius: 999px;
@@ -96,22 +157,19 @@
       font-size: 0.78rem;
       letter-spacing: 1.5px;
       cursor: pointer;
-      transition: all 0.3s ease;
+      transition: all 0.25s ease;
     }
     .btn:hover, .btn.active {
       background: #d4af37;
       color: #05070a;
-      box-shadow: 0 0 18px rgba(212, 175, 55, 0.5);
     }
-
     .hint {
-      font-size: 0.72rem;
-      letter-spacing: 3px;
+      font-size: 0.7rem;
+      letter-spacing: 2.5px;
       color: rgba(245, 230, 200, 0.45);
     }
   </style>
 
-  <!-- 載入 Three.js 與後期特效模組 -->
   <script type="importmap">
     {
       "imports": {
@@ -124,19 +182,30 @@
 <body>
   <div id="canvas-container"></div>
 
-  <div class="overlay">
-    <div class="header">
-      <div class="subtitle">Season's Greetings</div>
-      <h1 class="title" id="displayTitle">MERRY CHRISTMAS</h1>
+  <!-- 開場輸入層 -->
+  <div id="intro-screen">
+    <div class="intro-sub">Generative 3D Edition</div>
+    <h1 class="intro-title">為專屬的名字鑄造聖誕樹</h1>
+    <div class="intro-box">
+      <input type="text" id="nameInput" placeholder="輸入名字或祝福詞..." maxlength="20" autocomplete="off" />
+      <button class="primary-btn" id="generateBtn">生成</button>
     </div>
+    <div class="intro-tip">每個名字會透過雜湊演算法生成獨一無二的幾何結構與光影配色</div>
+  </div>
 
+  <!-- 展示層 -->
+  <div class="overlay" id="hud">
+    <div class="header">
+      <div class="seed-badge" id="seedBadge">SEED #000000</div>
+      <h2 class="title" id="displayTitle">MERRY CHRISTMAS</h2>
+    </div>
     <div class="footer">
       <div class="glass-bar">
-        <input type="text" id="recipientInput" placeholder="輸入專屬名字..." maxlength="18" />
-        <button class="btn" id="themeBtn">切換配色</button>
+        <button class="btn" id="resetBtn">換一個名字</button>
+        <button class="btn" id="replayBtn">重播生長</button>
         <button class="btn" id="audioBtn">♪ 音樂盒</button>
       </div>
-      <div class="hint">拖曳旋轉 · 滾輪縮放細節 · 點擊樹身觸發星光</div>
+      <div class="hint">拖曳旋轉 · 滾輪縮放細節 · 點擊樹身觸發星光脈衝</div>
     </div>
   </div>
 
@@ -148,10 +217,39 @@
     import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
     import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-    // 1. 場景、相機與高品質渲染器
+    // ================= 1. 決定性雜湊與 PRNG（核心差異點） =================
+    function hashString(str) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+
+    function createPRNG(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // 5 套精品配色庫（由種子決定）
+    const PALETTES = [
+      { name: '香檳黑金', needles: [0x0a291e, 0x0f3b2c, 0x061c14], ornaments: [0xd4af37, 0xf3e5ab, 0x1c1c21, 0x8a2323], glow: 0xffd27d },
+      { name: '冰川銀藍', needles: [0x0d2238, 0x143352, 0x081626], ornaments: [0xe8f1f8, 0x8bb8e8, 0xd4af37, 0x2b4c7e], glow: 0xa6d8ff },
+      { name: '皇家勃艮第', needles: [0x0c261b, 0x133828, 0x081a12], ornaments: [0x7a121c, 0xd4af37, 0xf7e7ce, 0x3d080d], glow: 0xffb86c },
+      { name: '玫瑰霧金', needles: [0x1b2621, 0x283831, 0x101714], ornaments: [0xd99b82, 0xf4dfd0, 0x8f5d51, 0xe8c4a2], glow: 0xffcbb3 },
+      { name: '極光曜紫', needles: [0x12192e, 0x1d2645, 0x0a0e1a], ornaments: [0xc4b5fd, 0x38bdf8, 0xe2e8f0, 0x6366f1], glow: 0xc0a6ff }
+    ];
+
+    // ================= 2. 場景與電影級渲染管線 =================
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x030508, 0.028);
+    scene.fog = new THREE.FogExp2(0x030508, 0.026);
 
     const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
     camera.position.set(0, 5.2, 16.5);
@@ -163,37 +261,30 @@
     renderer.toneMappingExposure = 1.15;
     container.appendChild(renderer.domElement);
 
-    // 真實環境反射貼圖（讓金屬球體有高級光澤）
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environmentIntensity = 0.65;
 
-    // 2. 電影級 Bloom 後期處理
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
     const bloomPass = new UnrealBloomPass(
       new THREE.Vector2(window.innerWidth, window.innerHeight),
-      0.75,  // 輝光強度（克制不刺眼）
-      0.55,  // 半徑
-      0.82   // 閾值（只有高光與燈珠會發光）
+      0.72, 0.55, 0.82
     );
     composer.addPass(bloomPass);
 
-    // 3. 軌道控制器（絲滑阻尼）
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.05;
-    controls.maxPolarAngle = Math.PI / 2 - 0.03; // 防止穿入地下
+    controls.maxPolarAngle = Math.PI / 2 - 0.03;
     controls.minDistance = 7;
     controls.maxDistance = 26;
     controls.target.set(0, 4.2, 0);
     controls.autoRotate = true;
-    controls.autoRotateSpeed = 0.65;
+    controls.autoRotateSpeed = 0.6;
 
-    // 4. 燈光佈局
-    const ambientLight = new THREE.AmbientLight(0x1a2436, 1.2);
-    scene.add(ambientLight);
-
+    // 燈光與地面鏡面
+    scene.add(new THREE.AmbientLight(0x1a2436, 1.1));
     const topSpot = new THREE.SpotLight(0xffe6b3, 60);
     topSpot.position.set(5, 16, 6);
     topSpot.angle = Math.PI / 4;
@@ -208,212 +299,28 @@
     rimLight.position.set(-6, 5, -6);
     scene.add(rimLight);
 
-    // 5. 鏡面暗色冰湖地面 + 幾何光環
-    const floorGeo = new THREE.CircleGeometry(28, 64);
-    const floorMat = new THREE.MeshStandardMaterial({
-      color: 0x05080f,
-      metalness: 0.92,
-      roughness: 0.14
-    });
-    const floor = new THREE.Mesh(floorGeo, floorMat);
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(28, 64),
+      new THREE.MeshStandardMaterial({ color: 0x05080f, metalness: 0.92, roughness: 0.14 })
+    );
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor);
 
-    // 地面極細金色同心圓紋理
     [3.8, 5.2, 7.0].forEach((radius, idx) => {
-      const ringGeo = new THREE.RingGeometry(radius, radius + 0.025, 128);
-      const ringMat = new THREE.MeshBasicMaterial({
-        color: 0xd4af37,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.25 - idx * 0.06
-      });
-      const ring = new THREE.Mesh(ringGeo, ringMat);
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(radius, radius + 0.025, 128),
+        new THREE.MeshBasicMaterial({ color: 0xd4af37, side: THREE.DoubleSide, transparent: true, opacity: 0.22 - idx * 0.05 })
+      );
       ring.rotation.x = -Math.PI / 2;
       ring.position.y = 0.01;
       scene.add(ring);
     });
 
-    // 6. 建構高質感 3D 聖誕樹群組
-    const treeGroup = new THREE.Group();
-    scene.add(treeGroup);
-
-    const TREE_HEIGHT = 8.4;
-    const BASE_RADIUS = 3.3;
-
-    // 配色主題（高定香檳金 / 祖母綠珠寶 / 冰川銀藍）
-    const THEMES = [
-      {
-        name: '香檳黑金',
-        needles: [0x0a291e, 0x0f3b2c, 0x061c14],
-        ornaments: [0xd4af37, 0xf3e5ab, 0x1c1c21, 0x8a2323],
-        glow: 0xffd27d
-      },
-      {
-        name: '冰川銀藍',
-        needles: [0x0d2238, 0x143352, 0x081626],
-        ornaments: [0xe8f1f8, 0x8bb8e8, 0xd4af37, 0x2b4c7e],
-        glow: 0xa6d8ff
-      },
-      {
-        name: '皇家勃艮第',
-        needles: [0x0c261b, 0x133828, 0x081a12],
-        ornaments: [0x7a121c, 0xd4af37, 0xf7e7ce, 0x3d080d],
-        glow: 0xffb86c
-      }
-    ];
-    let currentThemeIdx = 0;
-
-    // (A) 幾何晶面松針層（使用 InstancedMesh 提升效能與質感）
-    const needleCount = 950;
-    const needleGeo = new THREE.ConeGeometry(0.18, 0.55, 5);
-    const needleMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.55,
-      metalness: 0.15,
-      flatShading: true
-    });
-    const needleInstanced = new THREE.InstancedMesh(needleGeo, needleMat, needleCount);
-
-    const dummy = new THREE.Object3D();
-    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-
-    for (let i = 0; i < needleCount; i++) {
-      const t = i / needleCount;
-      const y = 0.45 + t * (TREE_HEIGHT - 0.5);
-      const layerWave = 1 + 0.16 * Math.sin(t * Math.PI * 14);
-      const maxR = Math.pow(1 - t, 0.88) * BASE_RADIUS * layerWave;
-      const r = maxR * (0.45 + 0.55 * Math.sqrt((i % 7) / 7));
-      const angle = i * goldenAngle;
-
-      dummy.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
-      // 讓松針向外並略微向下垂墜，模擬真實雲杉枝條
-      dummy.lookAt(Math.cos(angle) * (r + 1), y - 0.35, Math.sin(angle) * (r + 1));
-      dummy.rotateX(Math.PI / 2);
-      const scale = (1 - t * 0.45) * (0.8 + Math.random() * 0.5);
-      dummy.scale.set(scale, scale, scale);
-      dummy.updateMatrix();
-      needleInstanced.setMatrixAt(i, dummy.matrix);
-    }
-    treeGroup.add(needleInstanced);
-
-    // (B) 鏡面金屬與琺瑯質感裝飾球
-    const ornamentCount = 135;
-    const sphereGeo = new THREE.SphereGeometry(1, 32, 32);
-    const ornamentMeshes = [];
-
-    for (let i = 0; i < ornamentCount; i++) {
-      const t = 0.06 + (i / ornamentCount) * 0.86;
-      const angle = i * goldenAngle * 2.1;
-      const layerWave = 1 + 0.16 * Math.sin(t * Math.PI * 14);
-      const r = Math.pow(1 - t, 0.88) * BASE_RADIUS * layerWave * 0.96;
-      const y = 0.45 + t * (TREE_HEIGHT - 0.5);
-
-      const mat = new THREE.MeshStandardMaterial({
-        color: 0xd4af37,
-        metalness: 0.88,
-        roughness: 0.14
-      });
-      const mesh = new THREE.Mesh(sphereGeo, mat);
-      const size = (0.13 + Math.random() * 0.11) * (1 - t * 0.35);
-      mesh.scale.setScalar(size);
-      mesh.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
-      treeGroup.add(mesh);
-      ornamentMeshes.push({ mesh, colorSlot: i % 4 });
-    }
-
-    // (C) 暖光微縮燈珠串（螺旋纏繞）
-    const bulbCount = 260;
-    const bulbGeo = new THREE.SphereGeometry(0.045, 12, 12);
-    const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffd27d });
-    const bulbInstanced = new THREE.InstancedMesh(bulbGeo, bulbMat, bulbCount);
-    const bulbData = [];
-
-    for (let i = 0; i < bulbCount; i++) {
-      const t = i / bulbCount;
-      const angle = t * Math.PI * 18;
-      const layerWave = 1 + 0.15 * Math.sin(t * Math.PI * 14);
-      const r = Math.pow(1 - t, 0.88) * (BASE_RADIUS + 0.08) * layerWave;
-      const y = 0.45 + t * (TREE_HEIGHT - 0.45);
-
-      dummy.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
-      dummy.scale.setScalar(1);
-      dummy.updateMatrix();
-      bulbInstanced.setMatrixAt(i, dummy.matrix);
-      bulbData.push({ pos: dummy.position.clone(), phase: Math.random() * Math.PI * 2 });
-    }
-    treeGroup.add(bulbInstanced);
-
-    // (D) 螺旋流光金絲帶（3D 管狀幾何體）
-    const ribbonPoints = [];
-    for (let i = 0; i <= 160; i++) {
-      const t = i / 160;
-      const angle = t * Math.PI * 9;
-      const r = Math.pow(1 - t, 0.88) * (BASE_RADIUS + 0.16);
-      const y = 0.4 + t * (TREE_HEIGHT - 0.35);
-      ribbonPoints.push(new THREE.Vector3(Math.cos(angle) * r, y, Math.sin(angle) * r));
-    }
-    const ribbonCurve = new THREE.CatmullRomCurve3(ribbonPoints);
-    const ribbonGeo = new THREE.TubeGeometry(ribbonCurve, 220, 0.022, 8, false);
-    const ribbonMat = new THREE.MeshStandardMaterial({
-      color: 0xf7dfa1,
-      emissive: 0xd4af37,
-      emissiveIntensity: 0.7,
-      metalness: 0.9,
-      roughness: 0.2
-    });
-    const ribbonMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
-    treeGroup.add(ribbonMesh);
-
-    // (E) 樹頂立體多面體星芒（八面體雙星）
-    const topperGroup = new THREE.Group();
-    topperGroup.position.set(0, TREE_HEIGHT + 0.35, 0);
-
-    const starMat = new THREE.MeshStandardMaterial({
-      color: 0xfff5d6,
-      emissive: 0xffcf66,
-      emissiveIntensity: 1.4,
-      metalness: 0.9,
-      roughness: 0.1
-    });
-    const starCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), starMat);
-    starCore.scale.set(0.7, 1.45, 0.7);
-    const starCross = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), starMat);
-    starCross.rotation.z = Math.PI / 2;
-    starCross.scale.set(0.55, 1.25, 0.55);
-
-    topperGroup.add(starCore, starCross);
-    treeGroup.add(topperGroup);
-
-    // 套用主題色彩函式
-    function applyTheme(idx) {
-      const theme = THEMES[idx];
-      const col = new THREE.Color();
-
-      for (let i = 0; i < needleCount; i++) {
-        const hex = theme.needles[i % theme.needles.length];
-        col.setHex(hex);
-        needleInstanced.setColorAt(i, col);
-      }
-      needleInstanced.instanceColor.needsUpdate = true;
-
-      ornamentMeshes.forEach(item => {
-        item.mesh.material.color.setHex(theme.ornaments[item.colorSlot]);
-      });
-
-      bulbMat.color.setHex(theme.glow);
-      ribbonMat.emissive.setHex(theme.glow);
-      starMat.emissive.setHex(theme.glow);
-      innerWarmLight.color.setHex(theme.glow);
-    }
-    applyTheme(0);
-
-    // 7. 懸浮金粉微塵（營造空氣感）
-    const dustCount = 450;
+    // 懸浮星塵
+    const dustCount = 420;
     const dustGeo = new THREE.BufferGeometry();
     const dustPos = new Float32Array(dustCount * 3);
     const dustSpeeds = [];
-
     for (let i = 0; i < dustCount; i++) {
       dustPos[i * 3] = (Math.random() - 0.5) * 24;
       dustPos[i * 3 + 1] = Math.random() * 14;
@@ -421,111 +328,251 @@
       dustSpeeds.push(0.004 + Math.random() * 0.008);
     }
     dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
-
-    const dustMat = new THREE.PointsMaterial({
-      color: 0xffe8b3,
-      size: 0.07,
-      transparent: true,
-      opacity: 0.65,
-      blending: THREE.AdditiveBlending
-    });
-    const dustSystem = new THREE.Points(dustGeo, dustMat);
+    const dustSystem = new THREE.Points(
+      dustGeo,
+      new THREE.PointsMaterial({ color: 0xffe8b3, size: 0.07, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending })
+    );
     scene.add(dustSystem);
 
-    // 8. 點擊觸發星光脈衝互動
+    // ================= 3. 參數化生長聖誕樹系統 =================
+    let treeGroup = null;
+    let growthProgress = 0;
+    let isGrowing = false;
+    let needleData = [];
+    let needleInstanced = null;
+    let bulbData = [];
+    let bulbInstanced = null;
+    let ornamentData = [];
+    let ribbonMesh = null;
+    let topperGroup = null;
+    let starMat = null;
     let pulseEnergy = 0;
+
+    const dummy = new THREE.Object3D();
+
+    function buildTreeForName(rawName) {
+      if (treeGroup) {
+        scene.remove(treeGroup);
+        treeGroup.traverse(obj => {
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) {
+            if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+            else obj.material.dispose();
+          }
+        });
+      }
+
+      const name = rawName.trim() || 'NOEL';
+      const seed = hashString(name);
+      const rand = createPRNG(seed);
+
+      // 依種子決定整棵樹的獨一無二基因參數
+      const palette = PALETTES[Math.floor(rand() * PALETTES.length)];
+      const treeHeight = 7.4 + rand() * 1.8;
+      const baseRadius = 2.8 + rand() * 0.9;
+      const layerFreq = 10 + Math.floor(rand() * 9); // 松枝層次波浪數
+      const spiralTurns = 7 + Math.floor(rand() * 5); // 金絲帶纏繞圈數
+      const goldenAngle = Math.PI * (3 - Math.sqrt(5)) * (0.98 + rand() * 0.04);
+
+      // 更新介面顯示
+      document.getElementById('seedBadge').textContent = `SEED #${seed.toString(16).toUpperCase().padStart(8, '0')} · ${palette.name}`;
+      document.getElementById('displayTitle').textContent = `MERRY CHRISTMAS, ${name.toUpperCase()}`;
+
+      treeGroup = new THREE.Group();
+      scene.add(treeGroup);
+
+      // (A) 晶面松針
+      const needleCount = 960;
+      const needleGeo = new THREE.ConeGeometry(0.18, 0.56, 5);
+      const needleMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.15, flatShading: true });
+      needleInstanced = new THREE.InstancedMesh(needleGeo, needleMat, needleCount);
+      needleData = [];
+      const col = new THREE.Color();
+
+      for (let i = 0; i < needleCount; i++) {
+        const t = i / needleCount;
+        const y = 0.45 + t * (treeHeight - 0.5);
+        const layerWave = 1 + 0.16 * Math.sin(t * Math.PI * layerFreq);
+        const maxR = Math.pow(1 - t, 0.88) * baseRadius * layerWave;
+        const r = maxR * (0.45 + 0.55 * Math.sqrt(rand()));
+        const angle = i * goldenAngle;
+
+        const targetPos = new THREE.Vector3(Math.cos(angle) * r, y, Math.sin(angle) * r);
+        const targetScale = (1 - t * 0.45) * (0.78 + rand() * 0.48);
+
+        dummy.position.copy(targetPos);
+        dummy.lookAt(Math.cos(angle) * (r + 1), y - 0.35, Math.sin(angle) * (r + 1));
+        dummy.rotateX(Math.PI / 2);
+        const targetQuat = dummy.quaternion.clone();
+
+        col.setHex(palette.needles[Math.floor(rand() * palette.needles.length)]);
+        needleInstanced.setColorAt(i, col);
+
+        needleData.push({ t, targetPos, targetQuat, targetScale, angle });
+      }
+      needleInstanced.instanceColor.needsUpdate = true;
+      treeGroup.add(needleInstanced);
+
+      // (B) 鏡面金屬裝飾球
+      const ornamentCount = 125 + Math.floor(rand() * 35);
+      const sphereGeo = new THREE.SphereGeometry(1, 32, 32);
+      ornamentData = [];
+      for (let i = 0; i < ornamentCount; i++) {
+        const t = 0.06 + (i / ornamentCount) * 0.86;
+        const angle = i * goldenAngle * 2.1 + rand() * 0.3;
+        const layerWave = 1 + 0.16 * Math.sin(t * Math.PI * layerFreq);
+        const r = Math.pow(1 - t, 0.88) * baseRadius * layerWave * 0.96;
+        const y = 0.45 + t * (treeHeight - 0.5);
+
+        const mat = new THREE.MeshStandardMaterial({
+          color: palette.ornaments[Math.floor(rand() * palette.ornaments.length)],
+          metalness: 0.88,
+          roughness: 0.13
+        });
+        const mesh = new THREE.Mesh(sphereGeo, mat);
+        const targetScale = (0.12 + rand() * 0.12) * (1 - t * 0.35);
+        mesh.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+        mesh.scale.setScalar(0.001);
+        treeGroup.add(mesh);
+        ornamentData.push({ mesh, t, targetScale });
+      }
+
+      // (C) 暖光微縮燈珠
+      const bulbCount = 260;
+      const bulbGeo = new THREE.SphereGeometry(0.045, 12, 12);
+      const bulbMat = new THREE.MeshBasicMaterial({ color: palette.glow });
+      bulbInstanced = new THREE.InstancedMesh(bulbGeo, bulbMat, bulbCount);
+      bulbData = [];
+      for (let i = 0; i < bulbCount; i++) {
+        const t = i / bulbCount;
+        const angle = t * Math.PI * (spiralTurns * 2);
+        const layerWave = 1 + 0.15 * Math.sin(t * Math.PI * layerFreq);
+        const r = Math.pow(1 - t, 0.88) * (baseRadius + 0.08) * layerWave;
+        const y = 0.45 + t * (treeHeight - 0.45);
+        bulbData.push({ pos: new THREE.Vector3(Math.cos(angle) * r, y, Math.sin(angle) * r), t, phase: rand() * Math.PI * 2 });
+      }
+      treeGroup.add(bulbInstanced);
+
+      // (D) 螺旋流光金絲帶
+      const ribbonPts = [];
+      for (let i = 0; i <= 160; i++) {
+        const t = i / 160;
+        const angle = t * Math.PI * spiralTurns;
+        const r = Math.pow(1 - t, 0.88) * (baseRadius + 0.16);
+        const y = 0.4 + t * (treeHeight - 0.35);
+        ribbonPts.push(new THREE.Vector3(Math.cos(angle) * r, y, Math.sin(angle) * r));
+      }
+      const ribbonGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ribbonPts), 220, 0.022, 8, false);
+      const ribbonMat = new THREE.MeshStandardMaterial({
+        color: 0xf7dfa1, emissive: palette.glow, emissiveIntensity: 0.7, metalness: 0.9, roughness: 0.2,
+        transparent: true, opacity: 0
+      });
+      ribbonMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
+      treeGroup.add(ribbonMesh);
+
+      // (E) 樹頂立體星芒
+      topperGroup = new THREE.Group();
+      topperGroup.position.set(0, treeHeight + 0.38, 0);
+      starMat = new THREE.MeshStandardMaterial({
+        color: 0xfff5d6, emissive: palette.glow, emissiveIntensity: 1.4, metalness: 0.9, roughness: 0.1
+      });
+      const starCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), starMat);
+      starCore.scale.set(0.7, 1.45, 0.7);
+      const starCross = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), starMat);
+      starCross.rotation.z = Math.PI / 2;
+      starCross.scale.set(0.55, 1.25, 0.55);
+      topperGroup.add(starCore, starCross);
+      topperGroup.scale.setScalar(0.001);
+      treeGroup.add(topperGroup);
+
+      innerWarmLight.color.setHex(palette.glow);
+
+      // 啟動生長動畫
+      growthProgress = 0;
+      isGrowing = true;
+    }
+
+    // ================= 4. 介面事件與八音盒 =================
+    const introScreen = document.getElementById('intro-screen');
+    const hud = document.getElementById('hud');
+    const nameInput = document.getElementById('nameInput');
+
+    function triggerGenerate() {
+      const val = nameInput.value.trim() || 'NOEL';
+      buildTreeForName(val);
+      introScreen.classList.add('hidden');
+      hud.classList.add('visible');
+    }
+
+    document.getElementById('generateBtn').addEventListener('click', triggerGenerate);
+    nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') triggerGenerate(); });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      introScreen.classList.remove('hidden');
+      hud.classList.remove('visible');
+      setTimeout(() => nameInput.focus(), 300);
+    });
+
+    document.getElementById('replayBtn').addEventListener('click', () => {
+      growthProgress = 0;
+      isGrowing = true;
+    });
+
+    // 點擊樹身觸發星光脈衝
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let downPos = { x: 0, y: 0 };
-
-    window.addEventListener('pointerdown', (e) => {
-      downPos = { x: e.clientX, y: e.clientY };
-    });
-
+    window.addEventListener('pointerdown', (e) => { downPos = { x: e.clientX, y: e.clientY }; });
     window.addEventListener('pointerup', (e) => {
-      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+      if (!treeGroup || Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
       pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
       pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(treeGroup.children, true);
-      if (hits.length > 0) {
-        pulseEnergy = 1.0;
-      }
+      if (raycaster.intersectObjects(treeGroup.children, true).length > 0) pulseEnergy = 1.0;
     });
 
-    // 9. UI 事件與八音盒音效
-    document.getElementById('recipientInput').addEventListener('input', (e) => {
-      const name = e.target.value.trim();
-      document.getElementById('displayTitle').textContent = name
-        ? `MERRY CHRISTMAS, ${name.toUpperCase()}`
-        : 'MERRY CHRISTMAS';
-    });
-
-    document.getElementById('themeBtn').addEventListener('click', () => {
-      currentThemeIdx = (currentThemeIdx + 1) % THEMES.length;
-      applyTheme(currentThemeIdx);
-      pulseEnergy = 0.8;
-    });
-
-    // Web Audio API 清脆鋼片琴音色
-    let audioCtx = null;
-    let musicOn = false;
-    let timer = null;
-    const FREQS = {
-      E4: 329.63, G4: 392.00, A4: 440.00, B4: 493.88,
-      C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99
-    };
+    // 八音盒音效
+    let audioCtx = null, musicOn = false, timer = null;
+    const FREQS = { E4: 329.63, G4: 392.00, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99 };
     const SONG = [
-      ['E5', 0.35], ['E5', 0.35], ['E5', 0.7],
-      ['E5', 0.35], ['E5', 0.35], ['E5', 0.7],
+      ['E5', 0.35], ['E5', 0.35], ['E5', 0.7], ['E5', 0.35], ['E5', 0.35], ['E5', 0.7],
       ['E5', 0.35], ['G5', 0.35], ['C5', 0.5], ['D5', 0.25], ['E5', 1.1],
       ['G4', 0.35], ['E5', 0.35], ['D5', 0.35], ['C5', 0.35], ['G4', 1.0]
     ];
-
-    function playCelesta(freq, dur) {
+    function playNote(freq, dur) {
       if (!audioCtx) return;
       const t = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, t);
-
       gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + dur * 2.2);
-
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(t);
-      osc.stop(t + dur * 2.3);
-      pulseEnergy = Math.max(pulseEnergy, 0.45);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + dur * 2.3);
+      pulseEnergy = Math.max(pulseEnergy, 0.42);
     }
-
     const audioBtn = document.getElementById('audioBtn');
     audioBtn.addEventListener('click', () => {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') audioCtx.resume();
-
       musicOn = !musicOn;
       audioBtn.classList.toggle('active', musicOn);
       audioBtn.textContent = musicOn ? '❚❚ 暫停' : '♪ 音樂盒';
-
       if (musicOn) {
         let step = 0;
         const loop = () => {
           if (!musicOn) return;
-          const [note, dur] = SONG[step];
-          playCelesta(FREQS[note], dur);
+          const [n, d] = SONG[step];
+          playNote(FREQS[n], d);
           step = (step + 1) % SONG.length;
-          timer = setTimeout(loop, dur * 1000);
+          timer = setTimeout(loop, d * 1000);
         };
         loop();
-      } else {
-        clearTimeout(timer);
-      }
+      } else clearTimeout(timer);
     });
 
-    // 10. 視窗縮放與主渲染循環
+    // ================= 5. 主渲染迴圈 =================
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
@@ -539,29 +586,68 @@
       requestAnimationFrame(animate);
       const elapsed = clock.getElapsedTime();
       pulseEnergy *= 0.93;
-
       controls.update();
 
-      // 樹頂雙星優雅自轉
-      topperGroup.rotation.y = elapsed * 0.6;
-      starMat.emissiveIntensity = 1.3 + Math.sin(elapsed * 2.5) * 0.3 + pulseEnergy * 1.5;
+      if (treeGroup) {
+        if (isGrowing) {
+          growthProgress = Math.min(1.0, growthProgress + 0.0095);
+          if (growthProgress >= 1.0) isGrowing = false;
+        }
 
-      // 內部暖光與輝光呼吸感
-      innerWarmLight.intensity = 16 + Math.sin(elapsed * 2) * 3 + pulseEnergy * 25;
-      bloomPass.strength = 0.72 + pulseEnergy * 0.45;
+        // 逐層生長曲線（easeOutCubic）
+        for (let i = 0; i < needleData.length; i++) {
+          const d = needleData[i];
+          const localP = Math.max(0, Math.min(1, (growthProgress - d.t * 0.72) / 0.28));
+          const ease = 1 - Math.pow(1 - localP, 3);
+          const swirlAngle = d.angle + (1 - ease) * 1.4;
+          const rMult = 0.2 + ease * 0.8;
+          dummy.position.set(
+            d.targetPos.x * rMult,
+            d.targetPos.y * (0.4 + ease * 0.6),
+            d.targetPos.z * rMult
+          );
+          if (localP < 0.99) dummy.position.applyAxisAngle(new THREE.Vector3(0, 1, 0), (1 - ease) * 0.9);
+          dummy.quaternion.copy(d.targetQuat);
+          dummy.scale.setScalar(Math.max(0.001, d.targetScale * ease));
+          dummy.updateMatrix();
+          needleInstanced.setMatrixAt(i, dummy.matrix);
+        }
+        needleInstanced.instanceMatrix.needsUpdate = true;
 
-      // 燈珠微幅呼吸閃爍
-      for (let i = 0; i < bulbCount; i++) {
-        const b = bulbData[i];
-        const s = 0.85 + 0.35 * Math.sin(elapsed * 3.2 + b.phase) + pulseEnergy * 0.5;
-        dummy.position.copy(b.pos);
-        dummy.scale.setScalar(s);
-        dummy.updateMatrix();
-        bulbInstanced.setMatrixAt(i, dummy.matrix);
+        // 裝飾球彈出
+        for (let i = 0; i < ornamentData.length; i++) {
+          const o = ornamentData[i];
+          const localP = Math.max(0, Math.min(1, (growthProgress - o.t * 0.78) / 0.22));
+          const bounce = localP === 0 ? 0.001 : (localP < 1 ? Math.sin(localP * Math.PI * 0.6) * 1.12 : 1);
+          o.mesh.scale.setScalar(Math.max(0.001, o.targetScale * bounce));
+        }
+
+        // 燈珠亮起與呼吸
+        for (let i = 0; i < bulbData.length; i++) {
+          const b = bulbData[i];
+          const localP = Math.max(0, Math.min(1, (growthProgress - b.t * 0.82) / 0.18));
+          const s = (0.85 + 0.35 * Math.sin(elapsed * 3.2 + b.phase) + pulseEnergy * 0.5) * localP;
+          dummy.position.copy(b.pos);
+          dummy.scale.setScalar(Math.max(0.001, s));
+          dummy.updateMatrix();
+          bulbInstanced.setMatrixAt(i, dummy.matrix);
+        }
+        bulbInstanced.instanceMatrix.needsUpdate = true;
+
+        // 金絲帶漸顯
+        ribbonMesh.material.opacity = Math.max(0, (growthProgress - 0.55) / 0.45);
+
+        // 樹頂雙星壓軸綻放
+        const starP = Math.max(0, (growthProgress - 0.82) / 0.18);
+        topperGroup.scale.setScalar(Math.max(0.001, starP));
+        topperGroup.rotation.y = elapsed * 0.6;
+        starMat.emissiveIntensity = 1.3 + Math.sin(elapsed * 2.5) * 0.3 + pulseEnergy * 1.5;
+
+        innerWarmLight.intensity = (16 + Math.sin(elapsed * 2) * 3 + pulseEnergy * 25) * growthProgress;
+        bloomPass.strength = 0.72 + pulseEnergy * 0.45;
       }
-      bulbInstanced.instanceMatrix.needsUpdate = true;
 
-      // 金粉星塵緩緩飄落
+      // 星塵飄落
       const positions = dustSystem.geometry.attributes.position.array;
       for (let i = 0; i < dustCount; i++) {
         positions[i * 3 + 1] -= dustSpeeds[i];
